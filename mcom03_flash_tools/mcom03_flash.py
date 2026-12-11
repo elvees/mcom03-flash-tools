@@ -357,6 +357,16 @@ def main() -> int:
         help="serial port on host the device UART0 is connected to",
     )
     parser.add_argument("-b", "--baudrate", type=int, default=115200, help="specify UART baudrate")
+    parser.add_argument(
+        "--lsp1-voltage",
+        choices=["1v8", "3v3"],
+        help=(
+            "specify LSP1 pads voltage settings. Attention: Using this option is only required "
+            "for boards with improper level set on MFBSP0.LDAT4 (when level mismatches actual "
+            "voltage for LSPeriph1). In case LSPeriph1 pin voltage matches MFBSP0.LDAT4 level "
+            "then BootROM automatically sets up pins."
+        ),
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="show UART traffic")
     parser.add_argument(
         "--hide-progress-bar",
@@ -401,6 +411,12 @@ def main() -> int:
 
     uart = UART(prompt="#", port=args.port, baudrate=115200, verbose=args.verbose)
     upload_flasher(uart, "spi-flasher-mips-ram.hex", "QSPI Flasher", args.flasher)
+    if args.lsp1_voltage is not None:
+        # lsp1_voltage must be setup soon as possible because UART0 depends on LSP1 pads voltage
+        uart.run(f"lsp1_voltage {args.lsp1_voltage}")
+
+    lsp1_pads = uart.run("lsp1_voltage").strip()
+    print(f"LSP1 pads voltage: {lsp1_pads}")
     if args.baudrate != 115200:
         change_baudrate(uart, args.baudrate)
 
