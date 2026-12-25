@@ -247,7 +247,9 @@ M=1024*1024, binary prefixes can be used, too: KiB=K, MiB=M, and so on.
 """
 
 
-def main() -> int:
+# Accept optional argv so the tool can be called directly from Python
+# (e.g. inside a PyInstaller bundle) without mutating sys.argv.
+def main(argv=None) -> int:
     class Formatter(argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter):
         pass
 
@@ -260,7 +262,11 @@ def main() -> int:
 
         return f"{value} {units[unit_idx]}"
 
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=Formatter)
+    parser = argparse.ArgumentParser(
+        prog="mcom03-flash",
+        description=__doc__,
+        formatter_class=Formatter,
+    )
     subparsers = parser.add_subparsers(dest="command")
 
     parser_flash = subparsers.add_parser("flash", help="Flash image to QSPI")
@@ -386,7 +392,7 @@ def main() -> int:
     )
     parser.add_argument("--version", action="version", version=__version__)
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if not sys.stdout.isatty():
         args.hide_progress_bar = True
